@@ -149,6 +149,26 @@ jobs:
 
 
       # ========================================================
+      # ENSURE ECR REPOSITORY EXISTS
+      # Creates it on first run (e.g. after moving AWS accounts).
+      # Needs ecr:DescribeRepositories + ecr:CreateRepository.
+      # ========================================================
+      - name: Ensure ECR repository exists
+        run: |
+          if aws ecr describe-repositories \
+            --repository-names "$ECR_REPOSITORY" \
+            --region "$AWS_REGION" >/dev/null 2>&1; then
+            echo "ECR repository '$ECR_REPOSITORY' already exists."
+          else
+            echo "Creating ECR repository '$ECR_REPOSITORY' in $AWS_REGION..."
+            aws ecr create-repository \
+              --repository-name "$ECR_REPOSITORY" \
+              --region "$AWS_REGION" \
+              --image-scanning-configuration scanOnPush=true >/dev/null
+          fi
+
+
+      # ========================================================
       # BUILD AND PUSH DOCKER IMAGE
       # ========================================================
       - name: Build and push Docker image
